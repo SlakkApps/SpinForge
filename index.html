@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0e1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SPINFORGE — 16-Bit Battle Top Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="js/audio.js" defer></script>
+  <script src="js/upgrades.js" defer></script>
+  <script src="js/entities.js" defer></script>
+  <script src="js/engine.js" defer></script>
+  <script src="js/ui.js" defer></script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+    <div class="crt-scanlines" aria-hidden="true"></div>
+
+    <!-- In-Game Top HUD -->
+    <header id="hudTop" class="hud hud-top hidden">
+      <div class="hud-pill-group">
+        <div class="hud-pill">
+          <span class="hud-label">RND</span>
+          <span id="hudRound" class="hud-value">1</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">FOES</span>
+          <span id="hudEnemies" class="hud-value">1</span>
+        </div>
+        <div class="hud-pill coin-pill">
+          <span class="coin-dot">G</span>
+          <span id="hudCoins" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill stadium-pill">
+          <span id="hudStadium" class="hud-value">CLASSIC</span>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button id="muteBtn" class="icon-btn" type="button" aria-label="Toggle Sound" title="Sound">SFX</button>
+        <button id="pauseBtn" class="icon-btn" type="button" aria-label="Pause & Build" title="Pause / Build">MENU</button>
+      </div>
+    </header>
+
+    <!-- Boss Warning Banner -->
+    <div id="bossBanner" class="boss-banner hidden">
+      <span class="boss-tag">! BOSS !</span>
+      <span id="bossBannerText" class="boss-name">COLOSSUS TITAN</span>
+    </div>
+
+    <!-- In-Game Bottom HUD -->
+    <footer id="hudBottom" class="hud hud-bottom hidden">
+      <div class="rpm-panel">
+        <div class="rpm-header">
+          <span class="hud-label">SPIN RPM</span>
+          <span id="hudRpmText" class="rpm-number">1200 / 1200</span>
+        </div>
+        <div class="rpm-track">
+          <div id="hudRpmBar" class="rpm-fill"></div>
+        </div>
+      </div>
+      <div class="dash-and-build">
+        <div class="dash-group">
+          <span class="hud-label">RIP DASH</span>
+          <div id="hudDashPips" class="dash-pips"></div>
+        </div>
+        <button id="releaseBtn" class="release-btn ready" type="button">
+          <span id="releaseFill" class="release-fill"></span>
+          <span id="releaseLabel" class="release-label">VENT: SMOKE [E]</span>
+        </button>
+        <div id="hudUpgradeIcons" class="hud-upgrade-icons"></div>
+      </div>
+    </footer>
+
+    <!-- Launch Timing Overlay -->
+    <div id="launchOverlay" class="overlay launch-overlay hidden">
+      <div class="launch-card">
+        <div class="launch-kicker">STADIUM DROP</div>
+        <h2 class="launch-title">3 · 2 · 1 · LET IT RIP!</h2>
+        <div class="launch-stadium-box">
+          <div id="launchStadiumName" class="launch-stadium-name">CLASSIC DISH</div>
+          <div id="launchStadiumDesc" class="launch-stadium-desc">Concave 3-pocket arena.</div>
+        </div>
+        <p id="launchHint" class="launch-hint">Tap or press Space when the needle enters the gold zone</p>
+        <div class="launch-meter">
+          <div class="launch-zone-good"></div>
+          <div class="launch-zone-perfect"></div>
+          <div id="launchNeedle" class="launch-needle"></div>
+        </div>
+        <div id="launchBonusTag" class="launch-bonus-tag">Sweet Spot = +20% Launch RPM</div>
+        <button id="launchActionBtn" class="btn btn-primary btn-lg" type="button">LET IT RIP!</button>
+      </div>
+    </div>
+
+    <!-- Title & Chassis Select Screen -->
+    <section id="titleScreen" class="overlay title-screen">
+      <div class="title-container">
+        <div class="brand-header">
+          <div class="brand-badge">16-BIT BATTLE TOP ARENA</div>
+          <h1 class="brand-title">SPIN<span>FORGE</span></h1>
+        </div>
+
+        <div class="meta-strip">
+          <div class="meta-stat">
+            <span class="meta-label">SHARDS</span>
+            <span id="metaShards" class="meta-val">20</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-label">BEST RND</span>
+            <span id="metaBestRound" class="meta-val">0</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-label">RING-OUTS</span>
+            <span id="metaRingOuts" class="meta-val">0</span>
+          </div>
+          <div class="meta-stat">
+            <span class="meta-label">RUNS</span>
+            <span id="metaRuns" class="meta-val">0</span>
+          </div>
+        </div>
+
+        <div class="section-label">GARAGE</div>
+        <div id="garageWorkbench" class="garage-workbench">
+          <div class="wb-header">
+            <div class="wb-title-group">
+              <span id="wbTopName" class="wb-top-name">VALKYRIE</span>
+              <span id="wbSpinBadge" class="wb-spin-badge">↻ RIGHT-SPIN</span>
+              <span id="wbPreviewTag" class="wb-preview-tag hidden">PREVIEW</span>
+            </div>
+            <button id="workbenchExplodeBtn" class="wb-toggle-btn" type="button">EXPLODE</button>
+          </div>
+          <div class="wb-stage-grid">
+            <div class="wb-visuals">
+              <div class="wb-viewport wb-vp-top">
+                <div class="wb-vp-label">TOP VIEW</div>
+                <div id="wbTopView" class="wb-vp-canvas"></div>
+              </div>
+              <div class="wb-viewport wb-vp-side">
+                <div class="wb-vp-label">SIDE CUTAWAY</div>
+                <div id="wbSideView" class="wb-vp-canvas"></div>
+                <div id="wbLayerLegend" class="wb-layer-legend">
+                  <span data-layer="chassis">TOP</span>
+                  <span data-layer="disk">DISK</span>
+                  <span data-layer="tip">TIP</span>
+                </div>
+              </div>
+            </div>
+            <div class="wb-stats-panel">
+              <div id="wbStatsList" class="wb-stats-list"></div>
+              <div id="wbPerksList" class="wb-perks-list"></div>
+            </div>
+          </div>
+          <div id="wbMasteryBar" class="wb-mastery-bar">
+            <div class="wb-mastery-info">
+              <div class="wb-mastery-top">
+                <span id="wbMasteryLabel" class="wb-mastery-label">VALKYRIE LV 1/5</span>
+                <div id="wbMasteryPips" class="wb-mastery-pips"></div>
+              </div>
+              <div id="wbMasteryBonus" class="wb-mastery-bonus">+45 RPM +5% ATK +4% DEF</div>
+            </div>
+            <button id="wbMasteryBtn" class="wb-mastery-btn" type="button">TEMPER 15S</button>
+          </div>
+          <div id="loadoutBar" class="loadout-bar"></div>
+        </div>
+
+        <div id="garageTabs" class="garage-tabs">
+          <button class="garage-tab active" type="button" data-tab="chassis">CHASSIS</button>
+          <button class="garage-tab" type="button" data-tab="tip">TIPS</button>
+          <button class="garage-tab" type="button" data-tab="disk">DISKS</button>
+        </div>
+        <div id="chassisGrid" class="chassis-grid"></div>
+
+        <div class="controls-tip">
+          <span>DRAG: STEER</span>
+          <span>TAP / SPACE: DASH</span>
+          <span>E / RMB: VENT</span>
+        </div>
+
+        <button id="startRunBtn" class="btn btn-primary btn-xl" type="button">ENTER THE DISH</button>
+      </div>
+    </section>
+
+    <!-- Upgrade Draft Modal -->
+    <section id="draftModal" class="overlay modal-backdrop hidden">
+      <div class="modal-sheet draft-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">ROUND CLEARED</div>
+            <h2 class="modal-title">FORGE AN UPGRADE</h2>
+            <p id="draftSubtitle" class="modal-sub">Pick 1 of 3 parts to bolt onto your top</p>
+          </div>
+          <button id="draftBuildBtn" class="btn btn-ghost btn-sm" type="button">Build</button>
+        </div>
+        <div id="draftCards" class="draft-cards"></div>
+        <div class="draft-footer">
+          <button id="rerollBtn" class="btn btn-secondary" type="button">
+            REROLL (<span id="rerollCost">15</span> G)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause & Build Inspector Modal -->
+    <section id="pauseModal" class="overlay modal-backdrop hidden">
+      <div class="modal-sheet pause-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">WORKBENCH</div>
+            <h2 class="modal-title">ACTIVE BUILD</h2>
+          </div>
+          <button id="pauseResumeBtn" class="btn btn-primary btn-sm" type="button">Resume</button>
+        </div>
+        <div id="workbenchLoadout" class="loadout-bar"></div>
+        <div class="build-section">
+          <div class="section-label">CURRENT STATS</div>
+          <div id="buildStatsList" class="stats-grid"></div>
+        </div>
+        <div class="build-section">
+          <div class="section-label">INSTALLED PARTS</div>
+          <div id="buildUpgradesList" class="upgrades-list"></div>
+        </div>
+        <div class="pause-actions">
+          <button id="pauseQuitBtn" class="btn btn-danger" type="button">Abandon Run</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Run Summary Modal -->
+    <section id="summaryModal" class="overlay modal-backdrop hidden">
+      <div class="modal-sheet summary-sheet">
+        <div class="modal-header">
+          <div>
+            <div id="summaryKicker" class="modal-kicker">RUN COMPLETE</div>
+            <h2 id="summaryTitle" class="modal-title">SPIN-OUT</h2>
+            <p id="summarySubtitle" class="modal-sub">Your top lost momentum in the dish.</p>
+          </div>
+        </div>
+        <div id="summaryStats" class="summary-stats"></div>
+        <div class="build-section">
+          <div class="section-label">FINAL BUILD</div>
+          <div id="summaryBuild" class="upgrades-list compact"></div>
+        </div>
+        <div class="summary-actions">
+          <button id="endlessBtn" class="btn btn-gold hidden" type="button">Continue Endless</button>
+          <button id="playAgainBtn" class="btn btn-primary" type="button">Quick Rematch</button>
+          <button id="backTitleBtn" class="btn btn-ghost" type="button">Chassis Select</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

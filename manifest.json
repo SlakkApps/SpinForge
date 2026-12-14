@@ -1,0 +1,11 @@
+{
+  "name": "SPINFORGE — Battle Top Roguelike",
+  "short_name": "SPINFORGE",
+  "description": "Mobile-first roguelite battle-top arcade arena game. Draft parts, master stadium physics, and knock rivals out of the dish.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0e1a",
+  "theme_color": "#0a0e1a",
+  "icons": []
+}
