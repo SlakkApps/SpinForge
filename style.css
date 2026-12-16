@@ -32,7 +32,9 @@ html, body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
@@ -41,13 +43,16 @@ html, body {
 }
 
 #app {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
 }
 
 #gameCanvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -1784,15 +1789,15 @@ html, body {
   }
 }
 
-/* Right-Side Thumb Joystick */
+/* Left-Side Thumb Joystick & Right-Side Action Cluster */
 .joystick-cluster {
   position: absolute;
-  right: calc(12px + env(safe-area-inset-right, 0px));
+  left: calc(12px + env(safe-area-inset-left, 0px));
   bottom: calc(126px + env(safe-area-inset-bottom, 0px));
   z-index: 14;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 10px;
   pointer-events: none;
   touch-action: none;
@@ -1805,11 +1810,33 @@ html, body {
   display: none;
 }
 
+.joy-action-cluster {
+  position: absolute;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(146px + env(safe-area-inset-bottom, 0px));
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 124px;
+  max-width: 156px;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.joy-action-cluster.hidden {
+  display: none;
+}
+
 .joy-dash-btn {
   pointer-events: auto;
   touch-action: none;
   min-width: 74px;
-  height: 40px;
+  height: 44px;
   padding: 0 12px;
   background: var(--bg-elev);
   border: 3px solid var(--accent);
@@ -1818,6 +1845,18 @@ html, body {
   font-family: var(--font-pixel);
   font-size: 9px;
   cursor: pointer;
+}
+
+.joy-weapon-btn {
+  touch-action: none;
+  min-height: 44px;
+  padding: 6px 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+body.mode-joystick #releaseBtn {
+  display: none;
 }
 
 .joy-dash-btn:active {
@@ -1832,8 +1871,8 @@ html, body {
 }
 
 .joystick-zone {
-  width: 148px;
-  height: 148px;
+  width: 156px;
+  height: 156px;
   display: grid;
   place-items: center;
   pointer-events: auto;
@@ -1842,9 +1881,9 @@ html, body {
 
 .joystick-base {
   position: relative;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
+  width: 126px;
+  height: 126px;
+  border-radius: 50% !important;
   background: rgba(16, 21, 42, 0.72);
   border: 3px solid var(--border);
   box-shadow: 4px 4px 0 var(--border-dark);
@@ -1871,9 +1910,9 @@ html, body {
 .joy-tick-e { right: 8px; top: 50%; transform: translateY(-50%); }
 
 .joystick-knob {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  border-radius: 50% !important;
   background: #1e2854;
   border: 3px solid var(--accent);
   box-shadow: 0 3px 0 var(--border-dark);
@@ -1890,11 +1929,13 @@ html, body {
   .joystick-cluster {
     bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
-}
 
-@media (orientation: landscape) and (max-height: 540px) {
+  .joy-action-cluster {
+    bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+
   body.mode-joystick .hud-bottom {
-    max-width: calc(100% - 190px);
-    margin: 0 0 0 12px;
+    max-width: min(580px, calc(100% - 356px));
+    margin: 0 auto;
   }
 }

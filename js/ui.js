@@ -83,7 +83,11 @@
     const joystickCluster = el('joystickCluster');
     const joystickZone = el('joystickZone');
     const joystickKnob = el('joystickKnob');
+    const joyActionCluster = el('joyActionCluster');
     const joyDashBtn = el('joyDashBtn');
+    const joyWeaponBtn = el('joyWeaponBtn');
+    const joyWeaponFill = el('joyWeaponFill');
+    const joyWeaponLabel = el('joyWeaponLabel');
     const controlsTip = el('controlsTip');
     const controlModeModal = el('controlModeModal');
     const chooseTraditionalBtn = el('chooseTraditionalBtn');
@@ -98,7 +102,7 @@
     let snapTimeout = null;
     let bossBannerTimeout = null;
     let joyPointerId = null;
-    const JOY_MAX_R = 40;
+    const JOY_MAX_R = 42;
     const JOY_DEADZONE = 0.12;
 
     function resetJoystickVisual() {
@@ -111,6 +115,7 @@
     function updateJoystickVisibility() {
       const show = engine.state === 'battle' && engine.controlMode === 'joystick';
       joystickCluster.classList.toggle('hidden', !show);
+      joyActionCluster.classList.toggle('hidden', !show);
       if (!show) {
         resetJoystickVisual();
       }
@@ -124,8 +129,8 @@
       });
       if (controlsTip) {
         controlsTip.innerHTML = isJoy
-          ? '<span>RIGHT PAD: STEER</span><span>DASH BTN / TAP: DASH</span><span>E / VENT: VENT</span>'
-          : '<span>DRAG: STEER</span><span>TAP / SPACE: DASH</span><span>E / RMB: VENT</span>';
+          ? '<span>LEFT PAD: STEER</span><span>DASH / TAP: DASH</span><span>WEAPON / E: WEAPON</span>'
+          : '<span>DRAG: STEER</span><span>TAP / SPACE: DASH</span><span>E / RMB: WEAPON</span>';
       }
       updateJoystickVisibility();
     }
@@ -543,7 +548,11 @@
       releaseBtn.classList.toggle('ready', relReady);
       releaseFill.style.width = `${(relFrac * 100).toFixed(0)}%`;
       const tagStr = `${relTags.slice(0, 2).join('+')}${relTags.length > 2 ? '+' : ''}`;
-      releaseLabel.textContent = relReady ? `VENT: ${tagStr} [E]` : `VENT ${p.releaseTimer.toFixed(1)}s`;
+      releaseLabel.textContent = relReady ? `WEAPON: ${tagStr} [E]` : `WEAPON ${p.releaseTimer.toFixed(1)}s`;
+
+      joyWeaponBtn.classList.toggle('ready', relReady);
+      joyWeaponFill.style.width = `${(relFrac * 100).toFixed(0)}%`;
+      joyWeaponLabel.textContent = relReady ? `WEAPON: ${tagStr}` : `WEAPON ${p.releaseTimer.toFixed(1)}s`;
 
       hudUpgradeIcons.innerHTML = '';
       const ids = Object.keys(engine.ownedUpgrades);
@@ -770,6 +779,14 @@
       e.stopPropagation();
       if (engine.state === 'battle') {
         engine.triggerPlayerDash();
+      }
+    });
+
+    joyWeaponBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (engine.state === 'battle') {
+        engine.triggerPlayerRelease();
       }
     });
 

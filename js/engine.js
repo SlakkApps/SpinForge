@@ -13,12 +13,14 @@
       this.width = 0;
       this.height = 0;
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.pixelScale = 3;
+      this.pixelScale = 2;
       this.pixelCanvas = document.createElement('canvas');
       this.pixelCtx = this.pixelCanvas.getContext('2d');
       this.cx = 0;
       this.cy = 0;
       this.stadiumRadius = 200;
+      this._needsResize = true;
+      this._resizeObserver = null;
 
       // Rotating Stadium & Pockets
       this.currentStadium = window.STADIUM_TYPES[0];
@@ -189,32 +191,104 @@
       this.resetJoystick();
     }
 
-    resize() {
+    syncCanvasSize() {
       const rect = this.canvas.getBoundingClientRect();
-      this.width = Math.max(320, rect.width || window.innerWidth);
-      this.height = Math.max(320, rect.height || window.innerHeight);
+      const cssW = rect.width || this.canvas.clientWidth || window.innerWidth;
+      const cssH = rect.height || this.canvas.clientHeight || window.innerHeight;
+      if (cssW <= 0 || cssH <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (
+        this._needsResize ||
+        Math.abs(cssW - this.width) >= 0.5 ||
+        Math.abs(cssH - this.height) >= 0.5 ||
+        dpr !== this.dpr
+      ) {
+        this.resize(rect);
+      }
+    }
+
+    resize(existingRect) {
+      const rect = existingRect || this.canvas.getBoundingClientRect();
+      const cssW = rect.width || this.canvas.clientWidth || window.innerWidth;
+      const cssH = rect.height || this.canvas.clientHeight || window.innerHeight;
+      if (cssW <= 0 || cssH <= 0) return;
+
+      const prevCx = this.cx;
+      const prevCy = this.cy;
+      const prevR = this.stadiumRadius;
+      const hadLayout = this.width > 0 && this.height > 0 && prevR > 0;
+
+      this._needsResize = false;
+      this.width = cssW;
+      this.height = cssH;
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       this.pixelScale = 2;
 
-      this.canvas.width = Math.floor(this.width * this.dpr);
-      this.canvas.height = Math.floor(this.height * this.dpr);
-      this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      const targetW = Math.max(1, Math.round(this.width * this.dpr));
+      const targetH = Math.max(1, Math.round(this.height * this.dpr));
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+      this.ctx.setTransform(targetW / this.width, 0, 0, targetH / this.height, 0, 0);
       this.ctx.imageSmoothingEnabled = false;
 
-      this.pixelCanvas.width = Math.max(120, Math.floor(this.width / this.pixelScale));
-      this.pixelCanvas.height = Math.max(120, Math.floor(this.height / this.pixelScale));
+      this.pixelCanvas.width = Math.max(1, Math.ceil(this.width / this.pixelScale));
+      this.pixelCanvas.height = Math.max(1, Math.ceil(this.height / this.pixelScale));
       this.pixelCtx.imageSmoothingEnabled = false;
 
+      const topSafe = this.height < 480 ? 48 : 56;
+      const botSafe = this.height < 480 ? 52 : 56;
+      const usableH = Math.max(120, this.height - topSafe - botSafe);
       this.cx = this.width / 2;
-      this.cy = this.height / 2 + 4;
-      const topReserve = 112;
-      const usableH = Math.max(260, this.height - topReserve);
-      this.stadiumRadius = Math.max(140, Math.min(this.width * 0.47, usableH * 0.48, 355));
+      this.cy = topSafe + usableH / 2;
+      this.stadiumRadius = Math.max(72, Math.min(this.width * 0.47, usableH * 0.48, 355));
+
+      if (
+        hadLayout &&
+        (Math.abs(this.cx - prevCx) > 0.5 ||
+          Math.abs(this.cy - prevCy) > 0.5 ||
+          Math.abs(this.stadiumRadius - prevR) > 0.5)
+      ) {
+        const rScale = this.stadiumRadius / prevR;
+        const remap = (ent) => {
+          if (!ent) return;
+          ent.x = this.cx + (ent.x - prevCx) * rScale;
+          ent.y = this.cy + (ent.y - prevCy) * rScale;
+        };
+        remap(this.player);
+        for (const e of this.enemies) remap(e);
+        for (const h of this.hazards) {
+          remap(h);
+          if (typeof h.x2 === 'number') h.x2 = this.cx + (h.x2 - prevCx) * rScale;
+          if (typeof h.y2 === 'number') h.y2 = this.cy + (h.y2 - prevCy) * rScale;
+        }
+        for (const sw of this.shockwaves) remap(sw);
+        for (const fl of this.flashes) remap(fl);
+        for (const p of this.particles) remap(p);
+        for (const t of this.texts) remap(t);
+      }
+
       this.updateBumperPositions();
     }
 
     bindEvents() {
-      window.addEventListener('resize', () => this.resize());
+      const handleViewportResize = () => {
+        this._needsResize = true;
+        this.resize();
+      };
+      window.addEventListener('resize', handleViewportResize);
+      window.addEventListener('orientationchange', () => {
+        handleViewportResize();
+        requestAnimationFrame(() => this.resize());
+        setTimeout(() => this.resize(), 120);
+        setTimeout(() => this.resize(), 350);
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', handleViewportResize);
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        this._resizeObserver = new ResizeObserver(handleViewportResize);
+        this._resizeObserver.observe(this.canvas);
+      }
 
       window.addEventListener('keydown', (e) => {
         const k = e.key.toLowerCase();
@@ -917,7 +991,7 @@
         }
       }
 
-      const label = `VENT: ${tags.slice(0, 2).join('+')}${tags.length > 2 ? '+' : ''}`;
+      const label = `WEAPON: ${tags.slice(0, 2).join('+')}${tags.length > 2 ? '+' : ''}`;
       const ventColor = has('FIRE') ? '#ff7b00'
         : has('ACID') ? '#4ade80'
         : has('ICE') ? '#38f0ff'
@@ -2503,6 +2577,11 @@
     }
 
     render() {
+      this.syncCanvasSize();
+      if (this.width <= 0 || this.height <= 0 || this.pixelCanvas.width <= 0 || this.pixelCanvas.height <= 0) {
+        return;
+      }
+
       const pCtx = this.pixelCtx;
       const pw = this.pixelCanvas.width;
       const ph = this.pixelCanvas.height;
@@ -2577,9 +2656,10 @@
 
       // Blit low-res pixel buffer onto main canvas with crisp nearest-neighbor scaling
       const ctx = this.ctx;
+      ctx.setTransform(this.canvas.width / this.width, 0, 0, this.canvas.height / this.height, 0, 0);
       ctx.clearRect(0, 0, this.width, this.height);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(this.pixelCanvas, 0, 0, pw, ph, 0, 0, this.width, this.height);
+      ctx.drawImage(this.pixelCanvas, 0, 0, pw, ph, 0, 0, pw * scale, ph * scale);
 
       // Sharp overlay layer for retro bitmap floating text & boss nameplates
       ctx.save();

@@ -72,15 +72,14 @@
         </div>
         <button id="releaseBtn" class="release-btn ready" type="button">
           <span id="releaseFill" class="release-fill"></span>
-          <span id="releaseLabel" class="release-label">VENT: SMOKE [E]</span>
+          <span id="releaseLabel" class="release-label">WEAPON: SMOKE [E]</span>
         </button>
         <div id="hudUpgradeIcons" class="hud-upgrade-icons"></div>
       </div>
     </footer>
 
-    <!-- Right-Side Thumb Joystick (Joystick Control Mode) -->
+    <!-- Left-Side Thumb Joystick (Joystick Control Mode) -->
     <div id="joystickCluster" class="joystick-cluster hidden" aria-label="Thumb Joystick Controls">
-      <button id="joyDashBtn" class="joy-dash-btn" type="button" aria-label="Rip Dash">DASH</button>
       <div id="joystickZone" class="joystick-zone">
         <div class="joystick-base">
           <span class="joy-tick joy-tick-n"></span>
@@ -90,6 +89,15 @@
           <div id="joystickKnob" class="joystick-knob"></div>
         </div>
       </div>
+    </div>
+
+    <!-- Right-Side Action Buttons (Joystick Control Mode) -->
+    <div id="joyActionCluster" class="joy-action-cluster hidden" aria-label="Action Controls">
+      <button id="joyDashBtn" class="joy-dash-btn" type="button" aria-label="Rip Dash">DASH</button>
+      <button id="joyWeaponBtn" class="release-btn joy-weapon-btn ready" type="button" aria-label="Weapon">
+        <span id="joyWeaponFill" class="release-fill"></span>
+        <span id="joyWeaponLabel" class="release-label">WEAPON: SMOKE</span>
+      </button>
     </div>
 
     <!-- Launch Timing Overlay -->
@@ -201,7 +209,7 @@
         <div id="controlsTip" class="controls-tip">
           <span>DRAG: STEER</span>
           <span>TAP / SPACE: DASH</span>
-          <span>E / RMB: VENT</span>
+          <span>E / RMB: WEAPON</span>
         </div>
 
         <button id="startRunBtn" class="btn btn-primary btn-xl" type="button">ENTER THE DISH</button>
@@ -303,7 +311,7 @@
           <button id="chooseJoystickBtn" class="control-choice-card choice-featured" type="button" data-mode="joystick">
             <div class="choice-badge choice-badge-accent">IPHONE / THUMB</div>
             <div class="choice-title">JOYSTICK</div>
-            <p class="choice-desc">Off-to-the-side right thumb joystick keeps your thumb off the arena so you never block the action.</p>
+            <p class="choice-desc">Left thumb joystick with right-side Dash &amp; Weapon buttons keeps your thumbs off the arena.</p>
             <div class="choice-hint">Best for iPhone &amp; mobile play</div>
           </button>
         </div>
