@@ -25,14 +25,14 @@ Zero-build, zero-dependency 16-bit roguelite battle-top arena (`HTML5 Canvas` + 
 
 ## File-by-File Code Map
 
-### `index.html` (258 lines)
-- **Canvas & HUD:** `#gameCanvas` (`L23`), `#hudTop` (`L27–50`), `#bossBanner` (`L51–56`), `#hudBottom` (`L58–79`)
-- **Screens & Modals:** `#launchOverlay` (`L81–100`), `#titleScreen` (`L102–188`) containing `#garageWorkbench` (`L129–170`), `#draftModal` (`L190–208`), `#pauseModal` (`L210–233`), `#summaryModal` (`L235–255`)
+### `index.html` (314 lines)
+- **Canvas & HUD:** `#gameCanvas` (`L23`), `#hudTop` (`L27–50`), `#bossBanner` (`L51–56`), `#hudBottom` (`L58–79`), `#joystickCluster` (`L82–93`)
+- **Screens & Modals:** `#launchOverlay` (`L96–114`), `#titleScreen` (`L116–210`) containing `#garageWorkbench` (`L143–184`), `#draftModal` (`L212–230`), `#pauseModal` (`L232–262`), `#summaryModal` (`L264–285`), `#controlModeModal` (`L288–312`)
 
-### `style.css` (1,658 lines)
+### `style.css` (1,900 lines)
 - **Theme & Base:** `:root` vars (`L1–89`), HUD (`L90–324`), Boss Banner (`L325–359`), Overlays (`L360–374`)
 - **Garage & Cards:** Title Screen & Garage Cards (`L375–724`), Launch Overlay (`L725–803`), Modal Sheets (`L804–848`), Draft Cards (`L849–957`), Build & Summary (`L958–1055`), Arcade Buttons (`L1056–1123`)
-- **Workbench & Mastery:** Dual-View Workbench Stage (`L1124–1540`), Part Mastery Bar & Card Badges (`L1541–1658`)
+- **Workbench, Mastery & Controls:** Dual-View Workbench Stage (`L1124–1540`), Part Mastery Bar & Card Badges (`L1541–1659`), Control Mode Toggle & Thumb Joystick (`L1660–1900`)
 
 ### `js/audio.js` (193 lines)
 - `SoundEngine` (`L4`): core synth helpers `ensureContext` (`L11`), `toggleMute` (`L24`), `playChipNote` (`L29`), `playTone` (`L50`), `playRetroNoise` (`L73`)
@@ -51,19 +51,19 @@ Zero-build, zero-dependency 16-bit roguelite battle-top arena (`HTML5 Canvas` + 
 - **Tops:** `BattleTop` (`L922`; `getEffectiveAttack` `L1016`, `getEffectiveSpeed` `L1030`, `draw` `L1047` with 1:1 `diskId`/`bladeStyle`/`mastery` top rendering + orbitals + auras + status VFX, `drawOverlayLabel` `L1710`)
 - **Enemies & Exports:** `createEnemyTop` (`L1726`), exports `window.Particle`, `Shockwave`, `ImpactFlash`, `FloatingText`, `Hazard`, `BattleTop`, `createEnemyTop` (`L1898–1904`)
 
-### `js/engine.js` (2,686 lines)
-- **Setup & Persistence:** `GameEngine` (`L4`), `loadMeta`/`saveMeta` (`L93–131`), `resize`/`bindEvents` (`L132–231`)
-- **Garage & Mastery:** `setChassis`/`setTip`/`setDisk` (`L232–258`), `isPartUnlocked`/`unlockPart` (`L259–296`), `getPartMastery`/`getMasteryCost`/`upgradePartMastery`/`getSelectedMastery` (`L297–329`)
-- **Run & Wave Flow:** `startNewRun` (`L330`), `getPlayerStats` (`L345`), `selectStadiumForRound` (`L356`), `updateBumperPositions` (`L376`), `prepareRound` (`L384`), `spawnWaveForRound` (`L462`)
-- **Controls & Abilities:** `triggerLaunch` (`L511`), `triggerPlayerDash` (`L551`), `getPlayerReleaseTags` (`L678`), `triggerPlayerRelease` (`L693`), `getNearestEnemy` (`L836`)
-- **Modals & Loop:** `togglePause`/`openWorkbenchFromDraft`/`abandonRun`/`pickUpgrade`/`getRerollCost`/`rerollDraft`/`continueEndless`/`enterDraftPhase` (`L850–913`), `loop` (`L914`), `update` (`L924`), `updatePlayerControls` (`L983`), `updateEnemiesAI` (`L1018`)
-- **Physics & Combat:** `updateTopPhysics` (`L1081`), `isAngleInPocket` (`L1351`), `resolveTopCollisions` (`L1359`), `applyClashImpulse` (`L1407`), `applyElementalClashHooks` (`L1562`), `applyBurn`/`applyPoison`/`applyChill` (`L1619–1657`), `detonateOil`/`detonateSmoke` (`L1658–1708`), `computeClashDamage` (`L1709`), `handleClashMilestones` (`L1751`), `radialBlast` (`L1766`), `spawnFrictionSparks` (`L1784`)
-- **Hazards, KOs & Render:** `updateUpgradesAndHazards` (`L1803`), `onTopEliminated` (`L2253`), `finishRun` (`L2319`), `triggerScreenFlash`/`spawnParticles`/`spawnDirectionalSparks` (`L2340–2373`), `updateEffects` (`L2374`), `render` (`L2399`), `drawStadium` (`L2476`), export `window.GameEngine` (`L2685`)
+### `js/engine.js` (2,806 lines)
+- **Setup & Persistence:** `GameEngine` (`L4`), `loadMeta`/`saveMeta`/`setControlMode`/`setJoystickVector`/`clearInputs` (`L110–192`), `resize`/`bindEvents` (`L194–329`)
+- **Garage & Mastery:** `setChassis`/`setTip`/`setDisk` (`L330–356`), `isPartUnlocked`/`unlockPart` (`L357–394`), `getPartMastery`/`getMasteryCost`/`upgradePartMastery`/`getSelectedMastery` (`L395–427`)
+- **Run & Wave Flow:** `startNewRun` (`L428`), `getPlayerStats` (`L443`), `selectStadiumForRound` (`L454`), `updateBumperPositions` (`L474`), `prepareRound` (`L482`), `spawnWaveForRound` (`L561`)
+- **Controls & Abilities:** `triggerLaunch` (`L610`), `triggerPlayerDash` (`L650`), `getPlayerReleaseTags` (`L779`), `triggerPlayerRelease` (`L794`), `getNearestEnemy` (`L937`)
+- **Modals & Loop:** `togglePause`/`openWorkbenchFromDraft`/`abandonRun`/`pickUpgrade`/`getRerollCost`/`rerollDraft`/`continueEndless`/`enterDraftPhase` (`L951–1020`), `loop` (`L1021`), `update` (`L1031`), `updatePlayerControls` (`L1090`), `updateEnemiesAI` (`L1128`)
+- **Physics & Combat:** `updateTopPhysics` (`L1191`), `isAngleInPocket` (`L1461`), `resolveTopCollisions` (`L1469`), `applyClashImpulse` (`L1517`), `applyElementalClashHooks` (`L1672`), `applyBurn`/`applyPoison`/`applyChill` (`L1729–1767`), `detonateOil`/`detonateSmoke` (`L1768–1818`), `computeClashDamage` (`L1819`), `handleClashMilestones` (`L1861`), `radialBlast` (`L1876`), `spawnFrictionSparks` (`L1894`)
+- **Hazards, KOs & Render:** `updateUpgradesAndHazards` (`L1913`), `onTopEliminated` (`L2363`), `finishRun` (`L2429`), `triggerScreenFlash`/`spawnParticles`/`spawnDirectionalSparks` (`L2451–2484`), `updateEffects` (`L2485`), `render` (`L2510`), `drawStadium` (`L2600`), export `window.GameEngine` (`L2805`)
 
-### `js/ui.js` (694 lines)
-- **DOM Refs & Helpers:** `el()` bindings (`L5–90`), `refreshMeta` (`L113`), `triggerSnap` (`L120`), `selectGarageTab` (`L128`)
-- **Garage Workbench:** `renderLoadoutBar` (`L138`), `renderWorkbenchStage` (`L149`), `renderStatRow` (`L300`), `renderGarageGrid` (`L310`)
-- **HUD & Modals:** `handleStateChange` (`L407`), `updateHud` (`L438`), `renderDraftCards` (`L491`), `renderUpgradeListInto` (`L523`), `renderWorkbench` (`L546`), `renderSummary` (`L568`), button listeners (`L588–688`)
+### `js/ui.js` (841 lines)
+- **DOM Refs & Helpers:** `el()` bindings (`L5–100`), `syncControlModeUi`/`updateJoystickVisibility`/`selectControlMode` (`L108–152`), `refreshMeta` (`L190`), `triggerSnap` (`L197`), `selectGarageTab` (`L205`)
+- **Garage Workbench:** `renderLoadoutBar` (`L215`), `renderWorkbenchStage` (`L226`), `renderStatRow` (`L377`), `renderGarageGrid` (`L387`)
+- **HUD & Modals:** `handleStateChange` (`L484`), `updateHud` (`L516`), `renderDraftCards` (`L570`), `renderUpgradeListInto` (`L602`), `renderWorkbench` (`L625`), `renderSummary` (`L647`), button & joystick listeners (`L667–833`)
 
 ---
 
@@ -72,3 +72,4 @@ Zero-build, zero-dependency 16-bit roguelite battle-top arena (`HTML5 Canvas` + 
 - **Two-Pass Hazard Layering:** Ground pools (`oil`, `icePatch`, `acid`, `lavaCrater`, `fire`, `mine`, `decoy`, `plasmaRing`, `razorRing`) draw before tops; airborne hazards (`smoke`, `icePillar`, `fireball`, `icicle`, `spark`, `zapArc`) draw after tops.
 - **Part Mastery:** Unlocked parts upgrade `LV 1 → LV 5` (`15S / 30S / 50S / 80S`) via `meta.partMastery["<type>:<id>"]`.
 - **Loadout & Stadiums:** 7 Chassis (`valkyrie`, `aegis`, `zephyr`, `nova`, `drago` CCW, `phantom`, `anvil`), 5 Tips (`axis`, `rubber_flat`, `ball_bearing`, `spiked_anchor`, `quake_hop`), 4 Disks (`alloy`, `outer_ring`, `flywheel_disk`, `mag_core`), 5 Stadiums (`classic`, `pinball`, `tornado`, `elemental`, `abyss`).
+- **Editing Workflow:** `INDEX.md` serves as this repo's `PROJECT_INDEX.md`; use [.agents/skills/spinforge-editing/SKILL.md](.agents/skills/spinforge-editing/SKILL.md) for index-first surgical reads and keep line ranges synced here after edits.

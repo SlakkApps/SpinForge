@@ -73,11 +73,27 @@
 
       // Input state
       this.keys = Object.create(null);
+      this.controlMode = this.meta.controlMode || 'traditional';
       this.pointer = {
         active: false,
         id: null,
         x: 0,
         y: 0,
+        startX: 0,
+        startY: 0,
+        startTime: 0,
+        movedDist: 0
+      };
+      this.joystick = {
+        active: false,
+        id: null,
+        x: 0,
+        y: 0,
+        mag: 0
+      };
+      this.canvasTap = {
+        active: false,
+        id: null,
         startX: 0,
         startY: 0,
         startTime: 0,
@@ -103,7 +119,8 @@
         selectedChassis: 'valkyrie',
         selectedTip: 'axis',
         selectedDisk: 'alloy',
-        partMastery: {}
+        partMastery: {},
+        controlMode: null
       };
       try {
         const raw = localStorage.getItem('spinforge_meta_v1');
@@ -116,7 +133,10 @@
             unlockedChassis: Array.isArray(parsed.unlockedChassis) ? parsed.unlockedChassis : defaults.unlockedChassis,
             unlockedTips: Array.isArray(parsed.unlockedTips) ? parsed.unlockedTips : defaults.unlockedTips,
             unlockedDisks: Array.isArray(parsed.unlockedDisks) ? parsed.unlockedDisks : defaults.unlockedDisks,
-            partMastery: parsed.partMastery && typeof parsed.partMastery === 'object' ? parsed.partMastery : {}
+            partMastery: parsed.partMastery && typeof parsed.partMastery === 'object' ? parsed.partMastery : {},
+            controlMode: (parsed.controlMode === 'traditional' || parsed.controlMode === 'joystick')
+              ? parsed.controlMode
+              : null
           };
         }
       } catch (_) {}
@@ -127,6 +147,46 @@
       try {
         localStorage.setItem('spinforge_meta_v1', JSON.stringify(this.meta));
       } catch (_) {}
+    }
+
+    hasChosenControlMode() {
+      return this.meta.controlMode === 'traditional' || this.meta.controlMode === 'joystick';
+    }
+
+    setControlMode(mode) {
+      if (mode !== 'traditional' && mode !== 'joystick') return;
+      this.controlMode = mode;
+      this.meta.controlMode = mode;
+      this.saveMeta();
+      this.clearInputs();
+    }
+
+    setJoystickVector(x, y, active, pointerId = null) {
+      if (!active) {
+        this.resetJoystick();
+        return;
+      }
+      this.joystick.active = true;
+      this.joystick.id = pointerId;
+      this.joystick.x = x;
+      this.joystick.y = y;
+      this.joystick.mag = Math.min(1, Math.hypot(x, y));
+    }
+
+    resetJoystick() {
+      this.joystick.active = false;
+      this.joystick.id = null;
+      this.joystick.x = 0;
+      this.joystick.y = 0;
+      this.joystick.mag = 0;
+    }
+
+    clearInputs() {
+      this.pointer.active = false;
+      this.pointer.id = null;
+      this.canvasTap.active = false;
+      this.canvasTap.id = null;
+      this.resetJoystick();
     }
 
     resize() {
@@ -183,6 +243,11 @@
         this.keys[e.key.toLowerCase()] = false;
       });
 
+      window.addEventListener('blur', () => {
+        this.keys = Object.create(null);
+        this.clearInputs();
+      });
+
       this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
       this.canvas.addEventListener('pointerdown', (e) => {
@@ -194,6 +259,17 @@
         const rect = this.canvas.getBoundingClientRect();
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
+
+        if (this.controlMode === 'joystick') {
+          this.canvasTap.active = true;
+          this.canvasTap.id = e.pointerId;
+          this.canvasTap.startX = px;
+          this.canvasTap.startY = py;
+          this.canvasTap.startTime = performance.now();
+          this.canvasTap.movedDist = 0;
+          return;
+        }
+
         this.pointer.active = true;
         this.pointer.id = e.pointerId;
         this.pointer.x = px;
@@ -206,6 +282,14 @@
       });
 
       this.canvas.addEventListener('pointermove', (e) => {
+        if (this.controlMode === 'joystick') {
+          if (!this.canvasTap.active || e.pointerId !== this.canvasTap.id) return;
+          const rect = this.canvas.getBoundingClientRect();
+          const px = e.clientX - rect.left;
+          const py = e.clientY - rect.top;
+          this.canvasTap.movedDist = Math.hypot(px - this.canvasTap.startX, py - this.canvasTap.startY);
+          return;
+        }
         if (!this.pointer.active || e.pointerId !== this.pointer.id) return;
         const rect = this.canvas.getBoundingClientRect();
         const px = e.clientX - rect.left;
@@ -216,6 +300,16 @@
       });
 
       const endPointer = (e) => {
+        if (this.controlMode === 'joystick') {
+          if (!this.canvasTap.active || e.pointerId !== this.canvasTap.id) return;
+          const elapsed = performance.now() - this.canvasTap.startTime;
+          if (this.state === 'battle' && elapsed < 260 && this.canvasTap.movedDist < 24) {
+            this.triggerPlayerDash();
+          }
+          this.canvasTap.active = false;
+          this.canvasTap.id = null;
+          return;
+        }
         if (!this.pointer.active || e.pointerId !== this.pointer.id) return;
         const elapsed = performance.now() - this.pointer.startTime;
         if (this.state === 'battle' && elapsed < 240 && this.pointer.movedDist < 22) {
@@ -382,6 +476,7 @@
     }
 
     prepareRound() {
+      this.clearInputs();
       this.particles = [];
       this.shockwaves = [];
       this.flashes = [];
@@ -561,7 +656,10 @@
       if (targetX !== undefined && targetY !== undefined) {
         dx = targetX - this.player.x;
         dy = targetY - this.player.y;
-      } else if (this.pointer.active) {
+      } else if (this.controlMode === 'joystick' && this.joystick.active && this.joystick.mag > 0.1) {
+        dx = this.joystick.x;
+        dy = this.joystick.y;
+      } else if (this.controlMode === 'traditional' && this.pointer.active) {
         dx = this.pointer.x - this.player.x;
         dy = this.pointer.y - this.player.y;
       } else {
@@ -849,10 +947,12 @@
 
     togglePause() {
       if (this.state === 'battle') {
+        this.clearInputs();
         this.previousState = 'battle';
         this.state = 'paused';
         if (this.cb.onStateChange) this.cb.onStateChange(this.state);
       } else if (this.state === 'paused') {
+        this.clearInputs();
         this.state = this.previousState || 'battle';
         if (this.cb.onStateChange) this.cb.onStateChange(this.state);
       }
@@ -867,6 +967,7 @@
     }
 
     abandonRun() {
+      this.clearInputs();
       this.state = 'title';
       if (this.cb.onStateChange) this.cb.onStateChange(this.state);
     }
@@ -905,6 +1006,7 @@
     }
 
     enterDraftPhase() {
+      this.clearInputs();
       this.state = 'draft';
       const choices = window.UpgradeSystem.rollChoices(this.ownedUpgrades, this.round, 3);
       if (this.cb.onEnterDraft) this.cb.onEnterDraft(choices);
@@ -996,7 +1098,10 @@
         const len = Math.hypot(ax, ay);
         ax /= len;
         ay /= len;
-      } else if (this.pointer.active) {
+      } else if (this.controlMode === 'joystick' && this.joystick.active && this.joystick.mag > 0) {
+        ax = this.joystick.x;
+        ay = this.joystick.y;
+      } else if (this.controlMode === 'traditional' && this.pointer.active) {
         const dx = this.pointer.x - p.x;
         const dy = this.pointer.y - p.y;
         const dist = Math.hypot(dx, dy);
@@ -2317,6 +2422,7 @@
     }
 
     finishRun(victory) {
+      this.clearInputs();
       if (this.round > this.meta.bestRound) {
         this.meta.bestRound = this.round;
       }
@@ -2443,15 +2549,29 @@
         pCtx.restore();
       }
 
-      // Pixel pointer drag guide
-      if (this.state === 'battle' && this.pointer.active && this.player && this.player.alive) {
-        const steps = 10;
-        pCtx.fillStyle = '#38f0ff';
-        for (let i = 1; i <= steps; i++) {
-          const t = i / steps;
-          const gx = Math.round(this.player.x + (this.pointer.x - this.player.x) * t);
-          const gy = Math.round(this.player.y + (this.pointer.y - this.player.y) * t);
-          pCtx.fillRect(gx - 2, gy - 2, 4, 4);
+      // Pixel pointer / joystick steer guide
+      if (this.state === 'battle' && this.player && this.player.alive) {
+        if (this.controlMode === 'traditional' && this.pointer.active) {
+          const steps = 10;
+          pCtx.fillStyle = '#38f0ff';
+          for (let i = 1; i <= steps; i++) {
+            const t = i / steps;
+            const gx = Math.round(this.player.x + (this.pointer.x - this.player.x) * t);
+            const gy = Math.round(this.player.y + (this.pointer.y - this.player.y) * t);
+            pCtx.fillRect(gx - 2, gy - 2, 4, 4);
+          }
+        } else if (this.controlMode === 'joystick' && this.joystick.active && this.joystick.mag > 0.1) {
+          const steps = 6;
+          const reach = 56 * this.joystick.mag;
+          const nx = this.joystick.x / this.joystick.mag;
+          const ny = this.joystick.y / this.joystick.mag;
+          pCtx.fillStyle = '#38f0ff';
+          for (let i = 1; i <= steps; i++) {
+            const t = i / steps;
+            const gx = Math.round(this.player.x + nx * reach * t);
+            const gy = Math.round(this.player.y + ny * reach * t);
+            pCtx.fillRect(gx - 2, gy - 2, 4, 4);
+          }
         }
       }
 

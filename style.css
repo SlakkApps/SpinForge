@@ -1657,3 +1657,244 @@ html, body {
   border-color: var(--gold);
   color: var(--gold);
 }
+
+/* Control Mode Toggle & First-Start Picker */
+.control-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--bg-elev);
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0 var(--border-dark);
+}
+
+.control-mode-label {
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.control-mode-toggle {
+  display: flex;
+  gap: 6px;
+}
+
+.ctrl-opt-btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  background: #090a14;
+  border: 2px solid #2d355e;
+  color: var(--muted);
+  font-family: var(--font-pixel);
+  font-size: 8px;
+  cursor: pointer;
+}
+
+.ctrl-opt-btn.active {
+  background: #142a42;
+  border-color: var(--accent);
+  color: #ffffff;
+  box-shadow: 2px 2px 0 var(--border-dark);
+}
+
+#controlModeModal {
+  z-index: 40;
+}
+
+.control-choice-sheet {
+  max-width: 560px;
+}
+
+.control-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.control-choice-card {
+  text-align: left;
+  padding: 14px;
+  background: var(--bg-elev);
+  border: 3px solid var(--border);
+  box-shadow: 4px 4px 0 var(--border-dark);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.control-choice-card:hover,
+.control-choice-card:focus-visible {
+  border-color: #ffffff;
+  outline: none;
+}
+
+.control-choice-card:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--border-dark);
+}
+
+.control-choice-card.choice-featured {
+  border-color: var(--accent);
+}
+
+.choice-badge {
+  align-self: flex-start;
+  padding: 3px 6px;
+  background: #090a14;
+  border: 2px solid #2d355e;
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: var(--muted);
+}
+
+.choice-badge-accent {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.choice-title {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.choice-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #cbd5e1;
+}
+
+.choice-hint {
+  margin-top: auto;
+  padding-top: 4px;
+  font-family: var(--font-pixel);
+  font-size: 7px;
+  color: var(--gold);
+}
+
+@media (max-width: 520px) {
+  .control-choice-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Right-Side Thumb Joystick */
+.joystick-cluster {
+  position: absolute;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  bottom: calc(126px + env(safe-area-inset-bottom, 0px));
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.joystick-cluster.hidden {
+  display: none;
+}
+
+.joy-dash-btn {
+  pointer-events: auto;
+  touch-action: none;
+  min-width: 74px;
+  height: 40px;
+  padding: 0 12px;
+  background: var(--bg-elev);
+  border: 3px solid var(--accent);
+  box-shadow: 4px 4px 0 var(--border-dark);
+  color: #ffffff;
+  font-family: var(--font-pixel);
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.joy-dash-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--border-dark);
+}
+
+.joy-dash-btn.empty {
+  border-color: var(--border);
+  color: var(--muted);
+  opacity: 0.65;
+}
+
+.joystick-zone {
+  width: 148px;
+  height: 148px;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.joystick-base {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(16, 21, 42, 0.72);
+  border: 3px solid var(--border);
+  box-shadow: 4px 4px 0 var(--border-dark);
+  display: grid;
+  place-items: center;
+}
+
+.joystick-zone.active .joystick-base {
+  border-color: var(--accent);
+  background: rgba(16, 21, 42, 0.88);
+}
+
+.joy-tick {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #475569;
+  pointer-events: none;
+}
+
+.joy-tick-n { top: 8px; left: 50%; transform: translateX(-50%); }
+.joy-tick-s { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.joy-tick-w { left: 8px; top: 50%; transform: translateY(-50%); }
+.joy-tick-e { right: 8px; top: 50%; transform: translateY(-50%); }
+
+.joystick-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #1e2854;
+  border: 3px solid var(--accent);
+  box-shadow: 0 3px 0 var(--border-dark);
+  transform: translate3d(0, 0, 0);
+  pointer-events: none;
+}
+
+.joystick-zone.active .joystick-knob {
+  background: #2563eb;
+  border-color: #ffffff;
+}
+
+@media (min-width: 760px), (orientation: landscape) and (max-height: 540px) {
+  .joystick-cluster {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  body.mode-joystick .hud-bottom {
+    max-width: calc(100% - 190px);
+    margin: 0 0 0 12px;
+  }
+}

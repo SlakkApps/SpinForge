@@ -80,6 +80,16 @@
     const wbMasteryBonus = el('wbMasteryBonus');
     const wbMasteryBtn = el('wbMasteryBtn');
 
+    const joystickCluster = el('joystickCluster');
+    const joystickZone = el('joystickZone');
+    const joystickKnob = el('joystickKnob');
+    const joyDashBtn = el('joyDashBtn');
+    const controlsTip = el('controlsTip');
+    const controlModeModal = el('controlModeModal');
+    const chooseTraditionalBtn = el('chooseTraditionalBtn');
+    const chooseJoystickBtn = el('chooseJoystickBtn');
+    const controlModeButtons = document.querySelectorAll('.control-mode-toggle .ctrl-opt-btn');
+
     let activeGarageTab = 'chassis';
     let workbenchExploded = false;
     let hoverPreview = null;
@@ -87,6 +97,70 @@
     let lastSnapLayer = '';
     let snapTimeout = null;
     let bossBannerTimeout = null;
+    let joyPointerId = null;
+    const JOY_MAX_R = 40;
+    const JOY_DEADZONE = 0.12;
+
+    function resetJoystickVisual() {
+      joyPointerId = null;
+      joystickZone.classList.remove('active');
+      joystickKnob.style.transform = 'translate3d(0, 0, 0)';
+      engine.resetJoystick();
+    }
+
+    function updateJoystickVisibility() {
+      const show = engine.state === 'battle' && engine.controlMode === 'joystick';
+      joystickCluster.classList.toggle('hidden', !show);
+      if (!show) {
+        resetJoystickVisual();
+      }
+    }
+
+    function syncControlModeUi() {
+      const isJoy = engine.controlMode === 'joystick';
+      document.body.classList.toggle('mode-joystick', isJoy);
+      controlModeButtons.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === engine.controlMode);
+      });
+      if (controlsTip) {
+        controlsTip.innerHTML = isJoy
+          ? '<span>RIGHT PAD: STEER</span><span>DASH BTN / TAP: DASH</span><span>E / VENT: VENT</span>'
+          : '<span>DRAG: STEER</span><span>TAP / SPACE: DASH</span><span>E / RMB: VENT</span>';
+      }
+      updateJoystickVisibility();
+    }
+
+    function selectControlMode(mode, closeModal = false) {
+      window.SoundFX.playClick();
+      engine.setControlMode(mode);
+      syncControlModeUi();
+      if (closeModal) {
+        controlModeModal.classList.add('hidden');
+      }
+    }
+
+    function updateJoyFromEvent(e) {
+      const rect = joystickZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      const clampedDist = Math.min(JOY_MAX_R, dist);
+      const nx = dist > 0 ? dx / dist : 0;
+      const ny = dist > 0 ? dy / dist : 0;
+      const knobX = nx * clampedDist;
+      const knobY = ny * clampedDist;
+      joystickKnob.style.transform = `translate3d(${knobX.toFixed(1)}px, ${knobY.toFixed(1)}px, 0)`;
+
+      const rawMag = clampedDist / JOY_MAX_R;
+      if (rawMag <= JOY_DEADZONE) {
+        engine.setJoystickVector(0, 0, true, joyPointerId);
+      } else {
+        const mag = (rawMag - JOY_DEADZONE) / (1 - JOY_DEADZONE);
+        engine.setJoystickVector(nx * mag, ny * mag, true, joyPointerId);
+      }
+    }
 
     const engine = new window.GameEngine(canvas, {
       onStateChange: handleStateChange,
@@ -433,6 +507,7 @@
       } else if (state === 'battle') {
         updateHud();
       }
+      updateJoystickVisibility();
     }
 
     function updateHud() {
@@ -460,6 +535,7 @@
         pip.className = `dash-pip${i < p.dashCharges ? ' ready' : ''}`;
         hudDashPips.appendChild(pip);
       }
+      joyDashBtn.classList.toggle('empty', p.dashCharges <= 0);
 
       const relTags = engine.getPlayerReleaseTags();
       const relReady = p.releaseTimer <= 0;
@@ -648,7 +724,53 @@
 
     startRunBtn.addEventListener('click', () => {
       window.SoundFX.playClick();
+      if (!engine.hasChosenControlMode()) {
+        controlModeModal.classList.remove('hidden');
+        return;
+      }
       engine.startNewRun();
+    });
+
+    chooseTraditionalBtn.addEventListener('click', () => selectControlMode('traditional', true));
+    chooseJoystickBtn.addEventListener('click', () => selectControlMode('joystick', true));
+
+    controlModeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectControlMode(btn.dataset.mode, false);
+      });
+    });
+
+    joystickZone.addEventListener('pointerdown', (e) => {
+      if (engine.state !== 'battle' || engine.controlMode !== 'joystick') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (joyPointerId !== null) return;
+      joyPointerId = e.pointerId;
+      joystickZone.classList.add('active');
+      try { joystickZone.setPointerCapture(e.pointerId); } catch (_) {}
+      updateJoyFromEvent(e);
+    });
+
+    joystickZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      updateJoyFromEvent(e);
+    });
+
+    const endJoystickPointer = (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      resetJoystickVisual();
+    };
+    joystickZone.addEventListener('pointerup', endJoystickPointer);
+    joystickZone.addEventListener('pointercancel', endJoystickPointer);
+
+    joyDashBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (engine.state === 'battle') {
+        engine.triggerPlayerDash();
+      }
     });
 
     launchActionBtn.addEventListener('click', () => {
@@ -710,6 +832,10 @@
     // Init
     refreshMeta();
     renderGarageGrid();
+    syncControlModeUi();
     handleStateChange('title');
+    if (!engine.hasChosenControlMode()) {
+      controlModeModal.classList.remove('hidden');
+    }
   });
 })();

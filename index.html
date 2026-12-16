@@ -78,6 +78,20 @@
       </div>
     </footer>
 
+    <!-- Right-Side Thumb Joystick (Joystick Control Mode) -->
+    <div id="joystickCluster" class="joystick-cluster hidden" aria-label="Thumb Joystick Controls">
+      <button id="joyDashBtn" class="joy-dash-btn" type="button" aria-label="Rip Dash">DASH</button>
+      <div id="joystickZone" class="joystick-zone">
+        <div class="joystick-base">
+          <span class="joy-tick joy-tick-n"></span>
+          <span class="joy-tick joy-tick-s"></span>
+          <span class="joy-tick joy-tick-w"></span>
+          <span class="joy-tick joy-tick-e"></span>
+          <div id="joystickKnob" class="joystick-knob"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- Launch Timing Overlay -->
     <div id="launchOverlay" class="overlay launch-overlay hidden">
       <div class="launch-card">
@@ -176,7 +190,15 @@
         </div>
         <div id="chassisGrid" class="chassis-grid"></div>
 
-        <div class="controls-tip">
+        <div class="control-mode-bar" role="group" aria-label="Control Mode">
+          <span class="control-mode-label">CONTROLS</span>
+          <div class="control-mode-toggle" data-control-toggle="title">
+            <button class="ctrl-opt-btn" type="button" data-mode="traditional">TRADITIONAL</button>
+            <button class="ctrl-opt-btn" type="button" data-mode="joystick">JOYSTICK</button>
+          </div>
+        </div>
+
+        <div id="controlsTip" class="controls-tip">
           <span>DRAG: STEER</span>
           <span>TAP / SPACE: DASH</span>
           <span>E / RMB: VENT</span>
@@ -217,6 +239,13 @@
           <button id="pauseResumeBtn" class="btn btn-primary btn-sm" type="button">Resume</button>
         </div>
         <div id="workbenchLoadout" class="loadout-bar"></div>
+        <div class="control-mode-bar" role="group" aria-label="Control Mode">
+          <span class="control-mode-label">CONTROLS</span>
+          <div class="control-mode-toggle" data-control-toggle="pause">
+            <button class="ctrl-opt-btn" type="button" data-mode="traditional">TRADITIONAL</button>
+            <button class="ctrl-opt-btn" type="button" data-mode="joystick">JOYSTICK</button>
+          </div>
+        </div>
         <div class="build-section">
           <div class="section-label">CURRENT STATS</div>
           <div id="buildStatsList" class="stats-grid"></div>
@@ -250,6 +279,33 @@
           <button id="endlessBtn" class="btn btn-gold hidden" type="button">Continue Endless</button>
           <button id="playAgainBtn" class="btn btn-primary" type="button">Quick Rematch</button>
           <button id="backTitleBtn" class="btn btn-ghost" type="button">Chassis Select</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- First-Start Control Mode Picker Modal -->
+    <section id="controlModeModal" class="overlay modal-backdrop hidden">
+      <div class="modal-sheet control-choice-sheet">
+        <div class="modal-header">
+          <div>
+            <div class="modal-kicker">CONTROL SETUP</div>
+            <h2 class="modal-title">CHOOSE YOUR CONTROLS</h2>
+            <p class="modal-sub">Pick how you steer your battle top. You can switch anytime on the title or pause screen.</p>
+          </div>
+        </div>
+        <div class="control-choice-grid">
+          <button id="chooseTraditionalBtn" class="control-choice-card" type="button" data-mode="traditional">
+            <div class="choice-badge">CLASSIC</div>
+            <div class="choice-title">TRADITIONAL</div>
+            <p class="choice-desc">Drag anywhere on the dish to steer toward your finger or cursor. Tap to Rip Dash.</p>
+            <div class="choice-hint">Best for mouse &amp; full-screen touch</div>
+          </button>
+          <button id="chooseJoystickBtn" class="control-choice-card choice-featured" type="button" data-mode="joystick">
+            <div class="choice-badge choice-badge-accent">IPHONE / THUMB</div>
+            <div class="choice-title">JOYSTICK</div>
+            <p class="choice-desc">Off-to-the-side right thumb joystick keeps your thumb off the arena so you never block the action.</p>
+            <div class="choice-hint">Best for iPhone &amp; mobile play</div>
+          </button>
         </div>
       </div>
     </section>
